@@ -1,4 +1,6 @@
 """Bound already-collected scanner summaries without controlling any device."""
+from datetime import datetime
+
 from pydantic import BaseModel, Field, model_validator
 
 from domain.catalog import Code
@@ -20,6 +22,8 @@ class Metrics(BaseModel):
 class History(Metrics):
     code: str = Field(pattern=Code)
     lane: str = Field(pattern=Code)
+    receiver_key: str | None = Field(default=None, pattern=Code)
+    recorded_at: datetime | None = None
 
 
 class Scan(Metrics):
@@ -27,6 +31,8 @@ class Scan(Metrics):
     lane: str = Field(pattern=Code)
     tag: str = Field(pattern=Code)
     receiver_key: str = Field(pattern=Code)
+    recorded_at: datetime | None = None
+    replaces: str | None = Field(default=None, pattern=Code)
 
 
 def vector(row):

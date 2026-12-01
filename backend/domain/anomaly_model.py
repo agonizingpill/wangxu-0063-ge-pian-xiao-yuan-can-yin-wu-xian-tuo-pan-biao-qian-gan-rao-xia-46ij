@@ -20,4 +20,5 @@ def assess(row,sample):
     score=float(model.decision_function([vector(row)])[0])
     result={"score":round(score,6),"anomalous":score<0,"reference_count":len(sample),
             "drop_fraction":round(1-row["successes"]/row["polls"],6)}
-    return result,sha256(json.dumps(sample,sort_keys=True).encode()).hexdigest()
+    history=sorted((item["code"],[round(v,6) for v in vector(item)]) for item in sample)
+    return result,sha256(json.dumps(history,sort_keys=True).encode()).hexdigest()

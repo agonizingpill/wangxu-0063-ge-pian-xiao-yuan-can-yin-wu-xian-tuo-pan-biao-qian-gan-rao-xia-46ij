@@ -23,3 +23,9 @@ def issue(code:str,body:receipts.Receipt,actor=Depends(allow("admin"))):
 def detail(code:str,_actor=Depends(allow())):
     with transaction() as conn:
         return receipts.detail(conn,code)
+
+
+@router.get("/{code}/receipts")
+def receipts_log(code:str,_actor=Depends(allow())):
+    with transaction() as conn:
+        return receipts.history(conn,code)

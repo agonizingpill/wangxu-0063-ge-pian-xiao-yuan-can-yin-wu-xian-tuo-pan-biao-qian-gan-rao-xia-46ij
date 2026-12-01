@@ -20,3 +20,15 @@ docker compose down -v --remove-orphans
 6. 10:55 独立核签发 `DESK-101`，无法再往这次交收追加旧记录。
 
 Isolation Forest 在同桌口参照摘要上无监督学习，特征包括丢读率、采样最大空白和波动。固定随机种子 321、80 棵树，至少 24 条参考样本。签条核对标签、当前餐道、同一任务模型和必要的实物复看。所有演示日志为合成离线记录。状态和回执类型见迁移 010/030 和 `domain/receipts.py`。许可证见 LICENSE。
+
+## 读头隔离（串读）
+
+主管用 `POST /quarantines` 报出串读的读头和受扰时段（`reader_key`、`window_from`、`window_to`），隔离在单个事务里先于签收提交：
+
+- 该读头在时段内采的参考样本标 `quarantined_by`，剔出训练；其后重算只用未被隔离的参考。
+- 该读头在时段内扫的托盘记为 `reader_disturbed`，需用另一只完好读头复扫（`POST /movements/{code}/scans` 带 `replaces` 指向旧读数，且 `receiver_key` 必须不同）；同一时段同桌旧记录查不清是否受扰的记为 `same_desk_unknown`，同样隔离。
+- 受牵连的旧判分 `scan_assessments.invalidated_by` 置位后不可再签；只受参考牵连的干净托盘用原读数按剩余参考重判（`reassessed`），参考不足则 `pending_reference` 缓签。
+- 已签出的受牵连凭条改为 `pending_investigation`（待追查），原签收依据仍可在 `GET /movements/{code}/receipt`、`GET /movements/{code}/receipts` 查到；重签后新凭条为 `active`，旧凭条保留其追查标记。
+- 其余托盘照常签。隔离与签收用共享咨询锁串行化：并发时隔离先成，晚到的旧判分与晚回的旧签收都不生效。
+
+`GET /quarantines/{id}` 返回隔离详情与每条记录的状态（`pending_rescan`/`pending_reference`/`reassessed`/`rescanned`）。

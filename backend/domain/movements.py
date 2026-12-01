@@ -37,3 +37,12 @@ def open_item(conn,code):
     if row["phase"]!="listed":
         raise DomainError(409,"Received tray handoff is sealed")
     return row
+
+
+def reopen(conn,codes):
+    """Return affected hand-offs to the roster so a tray can be rescanned."""
+    if codes:
+        conn.execute(
+            "UPDATE movements SET phase='listed' WHERE code=ANY(%s) AND phase<>'listed'",
+            (list(codes),),
+        )
